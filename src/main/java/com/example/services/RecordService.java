@@ -59,10 +59,23 @@ public class RecordService {
         throw new IllegalArgumentException("Unchecked failure without rollback");
     }
 
+    /**
+     * ✅ Private @Transactional methods are ignored (count() == 1):
+     * Calls a private @Transactional method within the same bean via `this` (self-invocation).
+     * Spring's default proxy-based AOP only intercepts external calls to public methods,
+     * so no transaction is started and the INSERT auto-commits before the RuntimeException is thrown.
+     */
     public void callPrivateTransactionalMethod(String value) {
         saveAndThrowFromPrivateMethod(value);
     }
 
+    /**
+     * 🔄 Self-invocation bypasses Propagation.REQUIRES_NEW (count() == 0):
+     * Starts an outer @Transactional context through the proxy, inserts outerValue,
+     * and calls saveInNewTransaction via `this`. Because the internal call bypasses the Spring proxy,
+     * REQUIRES_NEW is not applied and innerValue runs inside the outer transaction.
+     * Throwing RuntimeException rolls back both inserts.
+     */
     @Transactional
     public void callRequiresNewMethodAndThrow(String outerValue, String innerValue) {
         jdbc.update("INSERT INTO records(val) VALUES (?)", outerValue);
@@ -70,15 +83,48 @@ public class RecordService {
         throw new RuntimeException("Outer transaction fails");
     }
 
+    /**
+     * 🔄 propagation = Propagation.REQUIRES_NEW:
+     * Suspends any existing transaction and runs in a new, independent transaction
+     * when invoked externally through the Spring proxy.
+     * When called via self-invocation (e.g., from callRequiresNewMethodAndThrow),
+     * the proxy is bypassed and this annotation has no effect.
+     */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void saveInNewTransaction(String value) {
         jdbc.update("INSERT INTO records(val) VALUES (?)", value);
     }
 
+    /**
+     * ⚠️ @Transactional has no effect on private methods:
+     * Spring AOP proxies cannot intercept private methods (and self-invocation also bypasses the proxy).
+     * Each JDBC operation runs without a Spring-managed transaction (auto-commit),
+     * so the INSERT is not rolled back when the RuntimeException is thrown.
+     */
     @Transactional
     private void saveAndThrowFromPrivateMethod(String value) {
         jdbc.update("INSERT INTO records(val) VALUES (?)", value);
         throw new RuntimeException("Private method failure");
+    }
+
+    /**
+     * ✅ Self-invocation + caught RuntimeException commits all inserts (count() == 3):
+     * Calling saveAndThrowUnchecked via `this` bypasses the Spring proxy, so no inner
+     * transaction interceptor runs to mark the transaction rollback-only.
+     * Catching the RuntimeException lets the outer proxy commit firstValue, secondValue,
+     * and "recovered". (If saveAndThrowUnchecked were on a separate bean with REQUIRED,
+     * it would mark the shared transaction rollback-only and trigger UnexpectedRollbackException;
+     * isolating it with REQUIRES_NEW or JDBC NESTED savepoints would roll back only secondValue.)
+     */
+    @Transactional
+    public void saveAndCatchUnchecked(String firstValue, String secondValue) {
+        jdbc.update("INSERT INTO records(val) VALUES (?)", firstValue);
+        try {
+            saveAndThrowUnchecked(secondValue);
+        } catch (RuntimeException ex) {
+            // Swallow exception and continue
+        }
+        jdbc.update("INSERT INTO records(val) VALUES (?)", "recovered");
     }
 
     public int count() {

@@ -6,6 +6,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -17,6 +20,9 @@ class RecordServiceTest {
 
     @Autowired
     RecordService service;
+
+    @Autowired
+    TransactionTemplate transactionTemplate;
 
     @BeforeEach
     void resetTable() {
@@ -59,5 +65,27 @@ class RecordServiceTest {
         assertThrows(RuntimeException.class,
                 () -> service.callRequiresNewMethodAndThrow("outer", "inner"));
         assertEquals(0, service.count());
+    }
+
+    @Test
+    void testSaveAndCatchUncheckedCommitsAllInserts() {
+        assertDoesNotThrow(() -> service.saveAndCatchUnchecked("A", "B"));
+
+        assertEquals(3, service.count());
+        List<String> values = jdbc.queryForList("SELECT val FROM records", String.class);
+        assertEquals(List.of("A", "B", "recovered"), values);
+    }
+
+    @Test
+    void testSaveInNewTransactionCommitsIndependentlyWhenCalledThroughProxy() {
+        transactionTemplate.executeWithoutResult(status -> {
+            jdbc.update("INSERT INTO records(val) VALUES (?)", "outer");
+            service.saveInNewTransaction("inner");
+            status.setRollbackOnly();
+        });
+
+        assertEquals(1, service.count());
+        List<String> values = jdbc.queryForList("SELECT val FROM records", String.class);
+        assertEquals(List.of("inner"), values);
     }
 }
