@@ -1,0 +1,3 @@
+com.example.configuration.AuditMetricsAutoConfiguration
+com.example.configuration.GreetingAutoConfiguration
+com.example.configuration.StorageBackendAutoConfiguration
