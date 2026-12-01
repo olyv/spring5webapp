@@ -1,0 +1,18 @@
+app:
+  datasource:
+    # Controls which named datasource block is mapped onto spring.datasource.*
+    # by MultiDatasourceEnvironmentPostProcessor before bean definitions are created.
+    active: postgres
+    postgres:
+      url: jdbc:h2:mem:postgresdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+      username: pg_app_user
+      password: pg-super-secret-password
+      driver-class-name: org.h2.Driver
+    oracle:
+      url: jdbc:h2:mem:oracledb;MODE=Oracle;DB_CLOSE_DELAY=-1
+      username: ora_app_user
+      password: ora-super-secret-password
+      driver-class-name: org.h2.Driver
+  export:
+    endpoint: https://config-audit.example.internal/ingest
+    api-secret: export-client-secret-value
