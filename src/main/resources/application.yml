@@ -16,3 +16,9 @@ app:
   export:
     endpoint: https://config-audit.example.internal/ingest
     api-secret: export-client-secret-value
+  loadbalancer:
+    services:
+      # Logical service name -> concrete backend instance base URLs
+      inventory-service:
+        - http://localhost:18081
+        - http://localhost:18082
