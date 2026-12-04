@@ -13,15 +13,18 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(properties = {
-        "lab.notifier.email.enabled=true",
-        "lab.audit.enabled=true",
-        "lab.feature.mode=advanced",
-        "lab.feature.workers=4",
-        "lab.custom.flag=enable-magic",
-        "lab.dynamic.plugin.enabled=true",
-        "lab.storage.type=s3"
-})
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.NONE,
+        properties = {
+                "lab.notifier.email.enabled=true",
+                "lab.audit.enabled=true",
+                "lab.feature.mode=advanced",
+                "lab.feature.workers=4",
+                "lab.custom.flag=enable-magic",
+                "lab.dynamic.plugin.enabled=true",
+                "lab.storage.type=s3"
+        }
+)
 @ActiveProfiles("sms")
 class ConditionalConsumerServiceIntegrationTest {
 
