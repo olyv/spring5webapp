@@ -24,11 +24,6 @@ class OrderRepositorySliceTest {
     @Autowired
     private OrderRepository orderRepository;
 
-    @AfterEach
-    void tearDown() {
-        entityManager.clear();
-    }
-
     @Test
     void findByCustomerEmailAndStatusReturnsOnlyMatchingOrders() {
         //given
@@ -38,6 +33,8 @@ class OrderRepositorySliceTest {
 
         List.of(order_1, order_2, order_3)
                 .forEach(order -> entityManager.persistAndFlush(order));
+
+        entityManager.clear();
 
         //when
         List<Order> foundOrders = orderRepository.findByCustomerEmailAndStatus("alice@example.com", "PAID");
