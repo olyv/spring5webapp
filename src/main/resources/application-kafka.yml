@@ -1,0 +1,69 @@
+# Kafka failure lab profile. Run with:
+#   docker compose up -d
+#   ./mvnw spring-boot:run -Dspring-boot.run.profiles=kafka
+#
+# Every value below is an experiment variable; docs/kafka_experiments.md says
+# which scenario each one belongs to. Baseline = safe defaults.
+
+spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092,localhost:9093,localhost:9094}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      # acks=all + min.insync.replicas=2: an acknowledged write survives one broker loss.
+      # Try acks=1 or acks=0 in the broker-failure experiment and compare.
+      acks: all
+      retries: 10
+      properties:
+        # Idempotent producer: broker dedupes retried batches within one producer
+        # session, and ordering is preserved across retries (max.in.flight <= 5).
+        enable.idempotence: true
+        delivery.timeout.ms: 120000
+        request.timeout.ms: 30000
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      # Manual offset commits only (see listener.ack-mode). Auto-commit would
+      # commit offsets for records that were polled but not yet processed.
+      enable-auto-commit: false
+      # A brand-new group (or one whose offsets expired) starts from the beginning.
+      # Try "latest" in the downtime/retention experiment.
+      auto-offset-reset: earliest
+      max-poll-records: 10
+      properties:
+        spring.json.trusted.packages: com.example.kafka
+        # If processing one poll batch takes longer than this, the consumer is
+        # kicked out of the group and its partitions are rebalanced away.
+        max.poll.interval.ms: 300000
+        session.timeout.ms: 45000
+        heartbeat.interval.ms: 15000
+    listener:
+      # Commit only when the listener calls ack.acknowledge().
+      ack-mode: manual_immediate
+      # Listener threads per @KafkaListener in this instance. Raise to 3 (the
+      # partition count) or start more app instances for the rebalancing experiment.
+      concurrency: 1
+
+kafka:
+  lab:
+    topic-partitions: 3
+    # Matches the 3 brokers in docker-compose.yml. Use 1 for a single-broker setup.
+    topic-replication-factor: 3
+    # order-id (default) or customer-id. See the ordering experiment.
+    order-key: order-id
+    publish-timeout: 15s
+    consumer:        # PaymentService failure injection
+      delay: 0s
+      fail-for-order-prefix: ""
+      pause-before-ack: 0s
+    notification:    # NotificationService failure injection
+      delay: 0s
+      fail-for-order-prefix: ""
+      pause-before-ack: 0s
+
+logging:
+  level:
+    com.example.kafka: INFO
+    # Uncomment to watch group membership / rebalancing in detail:
+    # org.apache.kafka.clients.consumer.internals.ConsumerCoordinator: DEBUG
