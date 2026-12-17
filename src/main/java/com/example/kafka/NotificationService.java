@@ -26,6 +26,10 @@ public class NotificationService {
 
     private final KafkaLabProperties properties;
     private final FailureInjector failures;
+    // TODO(kafka-lab, stage 2): same problem as PaymentService — this set
+    // forgets everything on restart, so a redelivered payment re-notifies.
+    // Persist notified event ids (or make the notification itself idempotent
+    // downstream). See learning_plan.md, Phase 2.
     private final Set<UUID> notifiedEventIds = ConcurrentHashMap.newKeySet();
 
     public NotificationService(KafkaLabProperties properties, FailureInjector failures) {

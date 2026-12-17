@@ -75,6 +75,11 @@ public class OrderController {
         return Map.of("requested", count, "published", published, "outcomes", outcomes);
     }
 
+    // TODO(kafka-lab, stage 5): this in-memory counter is not observability.
+    // Expose real signals instead: consumer lag per partition/group,
+    // rebalance events, DLT depth, publish latency/outcome counts
+    // (Micrometer + Actuator), with an alert threshold you can justify.
+    // See learning_plan.md, Phase 5.
     @GetMapping("/lab/status")
     public Map<String, Integer> status() {
         return Map.of(

@@ -66,6 +66,11 @@ public class KafkaLabConfig {
      * Vary the backoff/attempts to feel the trade-off between recovery time and
      * head-of-line blocking.
      */
+    // TODO(kafka-lab, stage 4): after experiment 6, compare this blocking
+    // retry (head-of-line blocking on the partition) with non-blocking retry
+    // topics (@RetryableTopic) and measure lag/ordering in both. Also build
+    // a DLT replay path: a way to inspect, fix and republish dead letters
+    // instead of letting them accumulate. See learning_plan.md, Phase 4.
     @Bean
     public CommonErrorHandler kafkaLabErrorHandler(KafkaTemplate<String, Object> kafkaLabTemplate) {
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(kafkaLabTemplate);

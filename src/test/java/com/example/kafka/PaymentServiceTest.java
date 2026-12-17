@@ -30,6 +30,11 @@ import static org.mockito.Mockito.when;
  * The broker-level behaviour (redelivery, rebalancing, ISR) is what the
  * experiments in docs/kafka_experiments.md are for.
  */
+// TODO(kafka-lab, stage 6): these are unit tests with a mocked template.
+// Add integration tests (Testcontainers Kafka or EmbeddedKafka) that pin
+// down broker-level behaviour: redelivery after a crash before ack, DLT
+// routing for a poison message, duplicate delivery handling.
+// See learning_plan.md, Phase 6.
 class PaymentServiceTest {
 
     private final KafkaTemplate<String, Object> kafkaTemplate = mock(KafkaTemplate.class);

@@ -40,6 +40,11 @@ public class PaymentService {
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final KafkaLabProperties properties;
     private final FailureInjector failures;
+    // TODO(kafka-lab, stage 2): replace this in-memory set with a
+    // processed_events table (event_id PRIMARY KEY) written in the same DB
+    // transaction as the payment row, acking only after commit. First run
+    // experiment 1 and watch this set fail to survive a restart.
+    // See learning_plan.md, Phase 2.
     private final Set<UUID> processedEventIds = ConcurrentHashMap.newKeySet();
 
     public PaymentService(KafkaTemplate<String, Object> kafkaTemplate,
@@ -80,6 +85,11 @@ public class PaymentService {
                 event.orderId(), event.amount(), record.offset());
     }
 
+    // TODO(kafka-lab, stretch): this consume-transform-produce hop is where
+    // Kafka transactions / exactly-once semantics apply (transactional
+    // producer + read_committed + offset committed in the same transaction).
+    // Evaluate it against the stage-2 database approach: what does each
+    // guarantee, and what does each cost? See learning_plan.md, Phase 7.
     private void publishPayment(PaymentProcessedEvent payment) {
         try {
             kafkaTemplate.send(KafkaTopics.PAYMENTS, payment.orderId(), payment)

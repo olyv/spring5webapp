@@ -38,6 +38,11 @@ spring:
         max.poll.interval.ms: 300000
         session.timeout.ms: 45000
         heartbeat.interval.ms: 15000
+        # TODO(kafka-lab, stage 4): after experiment 4 (rebalancing), try
+        # CooperativeStickyAssignor here and compare stall time and
+        # redeliveries against the default eager protocol. Also evaluate
+        # static membership (group.instance.id) for planned restarts.
+        # partition.assignment.strategy: org.apache.kafka.clients.consumer.CooperativeStickyAssignor
     listener:
       # Commit only when the listener calls ack.acknowledge().
       ack-mode: manual_immediate

@@ -39,6 +39,12 @@ public class OrderService {
         this.properties = properties;
     }
 
+    // TODO(kafka-lab, stage 3): this publishes straight to Kafka with no
+    // database write, so there is no dual-write problem *yet*. Once orders
+    // are persisted, writing the order row and publishing the event are two
+    // systems with no shared transaction — implement the transactional
+    // outbox (order + outbox row in one DB transaction, relay publishes).
+    // See learning_plan.md, Phase 3.
     public PublishOutcome placeOrder(String customerId, BigDecimal amount) {
         String orderId = "order-" + UUID.randomUUID();
         return publish(new OrderPlacedEvent(UUID.randomUUID(), orderId, customerId, amount, Instant.now()));
@@ -64,6 +70,10 @@ public class OrderService {
                     event.orderId(), key, metadata.topic(), metadata.partition(), metadata.offset());
             return PublishOutcome.published(event, key, metadata.partition(), metadata.offset());
         } catch (TimeoutException e) {
+            // TODO(kafka-lab): decide what the caller should do with UNKNOWN.
+            // Options to evaluate after experiment 2: reconcile by querying
+            // downstream state, retry with the same eventId (safe only if
+            // consumers dedupe durably), or surface it for manual handling.
             // The broker may still append this record. Retrying blindly here is
             // how duplicates are born; the idempotent producer only dedupes
             // retries within one producer session.
